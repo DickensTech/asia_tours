@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Confirmed ({{ booking.reference_code }}) | Asia Tours{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pb-4 mb-4 border-bottom">
+        <div>
+          <span class="badge bg-{% if booking.status == 'cancelled' %}secondary{% else %}success{% endif %} rounded-pill px-3 py-2 mb-2">
+            {{ booking.get_status_display }}
+          </span>
+          <h1 class="font-editorial h3 fw-bold mb-1">
+            {% if booking.status == 'cancelled' %}Booking Cancelled{% else %}Your Asia Adventure is Confirmed{% endif %}
+          </h1>
+          <p class="text-muted small mb-0">Booking Reference: <strong class="text-dark">{{ booking.reference_code }}</strong></p>
+        </div>
+        <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+          <i class="bi bi-printer me-1"></i>Print Voucher
+        </button>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="p-3 bg-light rounded-3 h-100">
+            <span class="small text-muted d-block mb-1">Tour Package</span>
+            <h2 class="h6 fw-bold mb-1">
+              <a href="{% url 'tour_detail' booking.tour.slug %}" class="text-decoration-none">{{ booking.tour.display_title }}</a>
+            </h2>
+            <div class="small text-muted">
+              {{ booking.tour.origin_country }} &rarr; {{ booking.tour.destination_country }}<br>
+              {{ booking.tour.duration_days }} Days / {{ booking.tour.number_of_nights }} Nights
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 bg-light rounded-3 h-100">
+            <span class="small text-muted d-block mb-1">Schedule &amp; Travelers</span>
+            <div class="small">
+              <strong>Date:</strong>
+              {% if booking.departure %}
+                {{ booking.departure.start_date|date:"M d, Y" }} &ndash; {{ booking.departure.end_date|date:"M d, Y" }}
+              {% elif booking.preferred_date %}
+                {{ booking.preferred_date|date:"M d, Y" }} (Preferred)
+              {% else %}
+                Flexible date (Specialist will confirm)
+              {% endif %}
+              <br>
+              <strong>Travelers:</strong> {{ booking.travelers }} person{{ booking.travelers|pluralize }}<br>
+              <strong>Lead Traveler:</strong> {{ booking.full_name }} ({{ booking.email }})
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if booking.special_requests %}
+        <div class="p-3 border rounded-3 mb-4 small">
+          <strong>Special Requests:</strong> {{ booking.special_requests }}
+        </div>
+      {% endif %}
+
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light mb-4">
+        <span class="fw-semibold">Total Trip Price ({{ booking.travelers }} &times; ${{ booking.unit_price }})</span>
+        <span class="fs-4 fw-bold text-dark">${{ booking.total_price }}</span>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'my_trips' %}" class="btn btn-brand rounded-pill px-4">Go to My Trips</a>
+        <a href="{% url 'tour_list' %}" class="btn btn-outline-brand rounded-pill px-4">Browse More Tours</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

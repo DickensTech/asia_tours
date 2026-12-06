@@ -1,0 +1,424 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ tour.display_title }} | Asia Tours{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'tour_list' %}">Tours</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'tour_list' %}?country={{ tour.destination_country|urlencode }}">{{ tour.destination_country }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ tour.display_title }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4 g-lg-5">
+  <!-- Main Left Column -->
+  <div class="col-lg-8">
+    <!-- Hero Image & Title -->
+    <div class="tour-media tour-media-lg mb-4 shadow-sm">
+      {% if tour.image_url %}
+        <img src="{{ tour.image_url }}" alt="{{ tour.display_title }}" data-fallback-hide>
+      {% endif %}
+      <div class="tour-media-overlay"></div>
+
+      {% if tour.badge_label %}
+        <span class="tour-badge">{{ tour.badge_label }}</span>
+      {% endif %}
+
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'toggle_wishlist' tour.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="wishlist-btn {% if is_wishlisted %}is-saved{% endif %}" title="Save to wishlist">
+            <i class="bi {% if is_wishlisted %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+          </button>
+        </form>
+      {% endif %}
+
+      <div class="position-absolute bottom-0 start-0 end-0 p-4 text-white">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="badge bg-light text-dark fw-semibold">{{ tour.get_travel_style_display }}</span>
+          <span class="badge bg-dark bg-opacity-75">{{ tour.origin_country }} <i class="bi bi-arrow-right mx-1"></i> {{ tour.destination_country }}</span>
+          {% if tour.average_rating %}
+            <span class="rating-pill">
+              <i class="bi bi-star-fill text-warning"></i>
+              {{ tour.average_rating }} ({{ tour.review_count }} review{{ tour.review_count|pluralize }})
+            </span>
+          {% endif %}
+        </div>
+        <h1 class="font-editorial h1 fw-bold mb-1">{{ tour.display_title }}</h1>
+        {% if tour.tagline %}
+          <p class="mb-0 text-white text-opacity-75">{{ tour.tagline }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Facts Grid -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-sm-3">
+        <div class="fact-box h-100">
+          <span class="small text-muted d-block">Duration</span>
+          <strong class="small">{{ tour.duration_days }} Days / {{ tour.number_of_nights }} Nights</strong>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="fact-box h-100">
+          <span class="small text-muted d-block">Group Size</span>
+          <strong class="small">Max {{ tour.max_group_size }} travelers</strong>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="fact-box h-100">
+          <span class="small text-muted d-block">Pace &amp; Level</span>
+          <strong class="small">{{ tour.get_difficulty_level_display }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="fact-box h-100">
+          <span class="small text-muted d-block">Route</span>
+          <strong class="small">
+            {% if tour.departure_city and tour.arrival_city %}
+              {{ tour.departure_city }} &rarr; {{ tour.arrival_city }}
+            {% else %}
+              {{ tour.origin_country }} &rarr; {{ tour.destination_country }}
+            {% endif %}
+          </strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overview & Highlights -->
+    <section class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <h2 class="font-editorial h4 fw-bold mb-3">Trip Overview</h2>
+      <p class="text-muted mb-4">
+        {% if tour.summary %}
+          {{ tour.summary }}
+        {% else %}
+          Experience an unforgettable {{ tour.number_of_nights }}-night journey from {{ tour.origin_country }} to {{ tour.destination_country }}, featuring curated local stays, authentic dining, and knowledgeable regional guides.
+        {% endif %}
+      </p>
+
+      {% if tour.highlight_list %}
+        <h3 class="h6 fw-bold text-uppercase text-muted mb-3">Trip Highlights</h3>
+        <div class="row g-2">
+          {% for item in tour.highlight_list %}
+            <div class="col-md-6">
+              <div class="d-flex align-items-start gap-2 small">
+                <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                <span>{{ item }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Day-by-Day Itinerary -->
+    <section class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="font-editorial h4 fw-bold mb-0">Day-by-Day Itinerary</h2>
+        {% if itinerary_days %}
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-toggle-itinerary>
+            Expand all days
+          </button>
+        {% endif %}
+      </div>
+
+      {% if itinerary_days %}
+        <div class="accordion d-grid gap-2" id="itineraryAccordion">
+          {% for day in itinerary_days %}
+            <div class="accordion-item itinerary-step">
+              <h3 class="accordion-header">
+                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#day{{ day.day_number }}">
+                  <span class="day-badge me-3">Day {{ day.day_number }}</span>
+                  <span class="fw-bold me-2">{{ day.title }}</span>
+                  {% if day.location %}
+                    <span class="small text-muted ms-auto me-3 d-none d-sm-inline">{{ day.location }}</span>
+                  {% endif %}
+                </button>
+              </h3>
+              <div id="day{{ day.day_number }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}">
+                <div class="accordion-body pt-0">
+                  <p class="text-muted small mb-3">{{ day.description }}</p>
+                  <div class="d-flex flex-wrap gap-3 small text-muted">
+                    {% if day.meals_included %}
+                      <span><i class="bi bi-cup-hot me-1 text-warning"></i><strong>Meals:</strong> {{ day.meals_included }}</span>
+                    {% endif %}
+                    {% if day.accommodation %}
+                      <span><i class="bi bi-building me-1 text-primary"></i><strong>Stay:</strong> {{ day.accommodation }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 text-muted small">
+          Detailed day-by-day schedule for this {{ tour.number_of_nights }}-night route is customized upon inquiry. Contact our specialists for a full PDF itinerary.
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Inclusions & Exclusions -->
+    {% if tour.inclusion_list or tour.exclusion_list %}
+    <section class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+          <h3 class="h6 fw-bold mb-3 text-success"><i class="bi bi-check2-square me-2"></i>What's Included</h3>
+          <ul class="list-unstyled small d-grid gap-2 mb-0">
+            {% for inc in tour.inclusion_list %}
+              <li class="d-flex gap-2"><i class="bi bi-check-lg text-success"></i><span>{{ inc }}</span></li>
+            {% empty %}
+              <li class="text-muted">Guided experiences &amp; curated stays</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+          <h3 class="h6 fw-bold mb-3 text-secondary"><i class="bi bi-dash-circle me-2"></i>What's Not Included</h3>
+          <ul class="list-unstyled small d-grid gap-2 mb-0">
+            {% for exc in tour.exclusion_list %}
+              <li class="d-flex gap-2"><i class="bi bi-x-lg text-muted"></i><span>{{ exc }}</span></li>
+            {% empty %}
+              <li class="text-muted">International flights &amp; travel insurance</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Scheduled Departures Table -->
+    {% if departures %}
+    <section class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <h2 class="font-editorial h4 fw-bold mb-3">Upcoming Group Departures</h2>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Dates</th>
+              <th>Availability</th>
+              <th>Price / Person</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dep in departures %}
+              <tr>
+                <td class="fw-semibold">{{ dep.start_date|date:"M d, Y" }} &ndash; {{ dep.end_date|date:"M d, Y" }}</td>
+                <td>
+                  {% if dep.spots_left == 0 %}
+                    <span class="badge bg-secondary">Sold Out</span>
+                  {% elif dep.spots_left <= 4 %}
+                    <span class="badge bg-warning text-dark">Only {{ dep.spots_left }} spots left</span>
+                  {% else %}
+                    <span class="badge bg-success bg-opacity-10 text-success">{{ dep.spots_left }} spots available</span>
+                  {% endif %}
+                </td>
+                <td class="fw-bold">${{ dep.effective_price }}</td>
+                <td class="text-end">
+                  {% if dep.spots_left > 0 %}
+                    <a href="{% url 'book_tour' tour.slug %}" class="btn btn-outline-brand btn-sm rounded-pill px-3">Select</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Traveler Reviews -->
+    <section id="reviews" class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="font-editorial h4 fw-bold mb-0">Traveler Reviews</h2>
+          <p class="small text-muted mb-0">
+            {% if tour.average_rating %}
+              Rated {{ tour.average_rating }} out of 5 based on {{ tour.review_count }} verified review{{ tour.review_count|pluralize }}.
+            {% else %}
+              Be the first traveler to share a review for this tour.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if reviews %}
+        <div class="d-grid gap-3 mb-4">
+          {% for rev in reviews %}
+            <div class="p-3 rounded-3 bg-light">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong>{{ rev.title }}</strong>
+                <span class="text-warning small">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= rev.rating %}
+                      <i class="bi bi-star-fill"></i>
+                    {% else %}
+                      <i class="bi bi-star"></i>
+                    {% endif %}
+                  {% endfor %}
+                </span>
+              </div>
+              <p class="small text-muted mb-2">{{ rev.comment }}</p>
+              <div class="small text-muted">
+                <strong>{{ rev.user.username }}</strong>
+                {% if rev.travel_date %} &bull; Traveled {{ rev.travel_date }}{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if user.is_authenticated %}
+        <div class="border-top pt-4">
+          <h3 class="h6 fw-bold mb-3">{% if existing_review %}Update Your Review{% else %}Write a Review{% endif %}</h3>
+          <form method="post" action="{% url 'submit_review' tour.slug %}">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="{{ review_form.rating.id_for_label }}" class="form-label small fw-semibold">{{ review_form.rating.label }}</label>
+                <select name="{{ review_form.rating.html_name }}" id="{{ review_form.rating.id_for_label }}" class="form-select">
+                  {% for val, text in review_form.rating.field.choices %}
+                    <option value="{{ val }}" {% if review_form.rating.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ text }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="{{ review_form.travel_date.id_for_label }}" class="form-label small fw-semibold">Travel Month</label>
+                <input type="text" name="{{ review_form.travel_date.html_name }}" id="{{ review_form.travel_date.id_for_label }}" value="{{ review_form.travel_date.value|default_if_none:'' }}" class="form-control" placeholder="e.g. November 2026">
+              </div>
+              <div class="col-md-4">
+                <label for="{{ review_form.title.id_for_label }}" class="form-label small fw-semibold">Headline</label>
+                <input type="text" name="{{ review_form.title.html_name }}" id="{{ review_form.title.id_for_label }}" value="{{ review_form.title.value|default_if_none:'' }}" class="form-control" required>
+              </div>
+              <div class="col-12">
+                <label for="{{ review_form.comment.id_for_label }}" class="form-label small fw-semibold">Your Experience</label>
+                <textarea name="{{ review_form.comment.html_name }}" id="{{ review_form.comment.id_for_label }}" rows="3" class="form-control" required>{{ review_form.comment.value|default_if_none:'' }}</textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-brand btn-sm rounded-pill px-4">
+                  {% if existing_review %}Update Review{% else %}Publish Review{% endif %}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      {% else %}
+        <div class="border-top pt-3 small">
+          <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to leave a review for this tour.
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Sticky Right Booking Sidebar -->
+  <div class="col-lg-4">
+    <aside class="booking-card p-4" data-booking-calculator data-base-price="{{ tour.price }}">
+      <div class="d-flex justify-content-between align-items-baseline pb-3 mb-3 border-bottom">
+        <div>
+          <span class="small text-muted d-block">Price per traveler</span>
+          <span class="fs-2 fw-bold" data-unit-price>${{ tour.price }}</span>
+        </div>
+        <span class="badge bg-success bg-opacity-10 text-success">Instant Confirmation</span>
+      </div>
+
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'book_tour' tour.slug %}">
+          {% csrf_token %}
+
+          {% if departures %}
+            <div class="mb-3">
+              <label for="id_departure" class="form-label small fw-semibold">Choose Departure Date</label>
+              <select name="departure" id="id_departure" class="form-select">
+                <option value="" data-price="{{ tour.price }}">Flexible / Custom start date</option>
+                {% for dep in departures %}
+                  {% if dep.spots_left > 0 %}
+                    <option value="{{ dep.id }}" data-price="{{ dep.effective_price }}">
+                      {{ dep.start_date|date:"M d, Y" }} ({{ dep.spots_left }} left) — ${{ dep.effective_price }}
+                    </option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="id_preferred_date" class="form-label small fw-semibold">
+              {% if departures %}Or Preferred Date{% else %}Preferred Start Date{% endif %}
+            </label>
+            <input type="date" name="preferred_date" id="id_preferred_date" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label for="id_travelers" class="form-label small fw-semibold">Travelers</label>
+            <input type="number" name="travelers" id="id_travelers" value="2" min="1" max="20" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="id_full_name" class="form-label small fw-semibold">Lead Traveler Name</label>
+            <input type="text" name="full_name" id="id_full_name" value="{{ booking_form.full_name.value|default_if_none:user.username }}" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="id_email" class="form-label small fw-semibold">Confirmation Email</label>
+            <input type="email" name="email" id="id_email" value="{{ booking_form.email.value|default_if_none:'' }}" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="id_phone" class="form-label small fw-semibold">Phone (optional)</label>
+            <input type="text" name="phone" id="id_phone" class="form-control" placeholder="+1 555 019 2834">
+          </div>
+
+          <div class="bg-light rounded-3 p-3 mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>Travelers</span>
+              <strong data-traveler-count>2</strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="fw-semibold">Estimated Total</span>
+              <span class="fs-5 fw-bold text-dark" data-total-price>${{ tour.price }}</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-coral w-100 py-2 rounded-3 mb-2">
+            Reserve This Tour
+          </button>
+        </form>
+      {% else %}
+        <div class="bg-light rounded-3 p-3 mb-3 small text-muted">
+          Sign in or create a free traveler account to reserve your spot and manage your itinerary online.
+        </div>
+        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-coral w-100 py-2 rounded-3 mb-2">
+          Log in to Book
+        </a>
+        <a href="{% url 'register' %}" class="btn btn-outline-brand w-100 py-2 rounded-3 mb-2">
+          Create Free Account
+        </a>
+      {% endif %}
+
+      <div class="text-center pt-2">
+        <a href="{% url 'contact' %}?tour={{ tour.slug }}" class="small text-decoration-none">
+          <i class="bi bi-chat-dots me-1"></i>Have questions? Ask a specialist
+        </a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+{% if related_tours %}
+<section class="mt-5 pt-4 border-top">
+  <h2 class="font-editorial h3 fw-bold mb-4">You Might Also Like</h2>
+  <div class="row g-4">
+    {% for tour in related_tours %}
+      <div class="col-md-4">
+        {% include 'tours/_tour_card.html' %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

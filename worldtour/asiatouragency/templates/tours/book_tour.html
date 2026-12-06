@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Complete Booking — {{ tour.display_title }} | Asia Tours{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'tour_detail' tour.slug %}">{{ tour.display_title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Booking</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+      <h1 class="font-editorial h3 fw-bold mb-1">Confirm Your Reservation</h1>
+      <p class="text-muted mb-4">Complete traveler details for <strong>{{ tour.display_title }}</strong>.</p>
+
+      <form method="post" novalidate data-booking-calculator data-base-price="{{ tour.price }}">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="{{ form.departure.id_for_label }}" class="form-label fw-semibold small">{{ form.departure.label }}</label>
+            <select name="{{ form.departure.html_name }}" id="{{ form.departure.id_for_label }}" class="form-select {% if form.departure.errors %}is-invalid{% endif %}">
+              <option value="" data-price="{{ tour.price }}">Flexible / Custom start date</option>
+              {% for dep in form.fields.departure.queryset %}
+                <option value="{{ dep.id }}" data-price="{{ dep.effective_price }}" {% if form.departure.value|stringformat:"s" == dep.id|stringformat:"s" %}selected{% endif %}>
+                  {{ dep.start_date|date:"M d, Y" }} – {{ dep.end_date|date:"M d, Y" }} ({{ dep.spots_left }} spots left) — ${{ dep.effective_price }}
+                </option>
+              {% endfor %}
+            </select>
+            {% for error in form.departure.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.preferred_date.id_for_label }}" class="form-label fw-semibold small">{{ form.preferred_date.label }}</label>
+            <input type="date" name="{{ form.preferred_date.html_name }}" id="{{ form.preferred_date.id_for_label }}" value="{{ form.preferred_date.value|default_if_none:'' }}" class="form-control {% if form.preferred_date.errors %}is-invalid{% endif %}">
+            {% for error in form.preferred_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-md-4">
+            <label for="{{ form.travelers.id_for_label }}" class="form-label fw-semibold small">{{ form.travelers.label }}</label>
+            <input type="number" name="{{ form.travelers.html_name }}" id="{{ form.travelers.id_for_label }}" value="{{ form.travelers.value|default:'2' }}" min="1" max="20" class="form-control {% if form.travelers.errors %}is-invalid{% endif %}">
+            {% for error in form.travelers.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-md-8">
+            <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold small">{{ form.full_name.label }}</label>
+            <input type="text" name="{{ form.full_name.html_name }}" id="{{ form.full_name.id_for_label }}" value="{{ form.full_name.value|default_if_none:'' }}" class="form-control {% if form.full_name.errors %}is-invalid{% endif %}" required>
+            {% for error in form.full_name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold small">{{ form.email.label }}</label>
+            <input type="email" name="{{ form.email.html_name }}" id="{{ form.email.id_for_label }}" value="{{ form.email.value|default_if_none:'' }}" class="form-control {% if form.email.errors %}is-invalid{% endif %}" required>
+            {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.phone.id_for_label }}" class="form-label fw-semibold small">{{ form.phone.label }}</label>
+            <input type="text" name="{{ form.phone.html_name }}" id="{{ form.phone.id_for_label }}" value="{{ form.phone.value|default_if_none:'' }}" class="form-control {% if form.phone.errors %}is-invalid{% endif %}">
+            {% for error in form.phone.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            <label for="{{ form.special_requests.id_for_label }}" class="form-label fw-semibold small">{{ form.special_requests.label }}</label>
+            <textarea name="{{ form.special_requests.html_name }}" id="{{ form.special_requests.id_for_label }}" rows="3" class="form-control">{{ form.special_requests.value|default_if_none:'' }}</textarea>
+          </div>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-4 pt-4 border-top">
+          <div>
+            <span class="small text-muted d-block">Estimated Total (<span data-traveler-count>2</span> travelers @ <span data-unit-price>${{ tour.price }}</span>)</span>
+            <span class="fs-4 fw-bold" data-total-price>${{ tour.price }}</span>
+          </div>
+          <button type="submit" class="btn btn-coral btn-lg rounded-pill px-5">Confirm Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Trip Summary</h2>
+      <h3 class="h5 fw-bold mb-1">{{ tour.display_title }}</h3>
+      <p class="small text-muted mb-3">{{ tour.origin_country }} &rarr; {{ tour.destination_country }} &bull; {{ tour.duration_days }} Days</p>
+      <ul class="list-unstyled small d-grid gap-2 mb-0 pt-3 border-top">
+        <li><i class="bi bi-check-circle text-success me-2"></i>Instant booking reference</li>
+        <li><i class="bi bi-check-circle text-success me-2"></i>Free cancellation from My Trips</li>
+        <li><i class="bi bi-check-circle text-success me-2"></i>Max group size {{ tour.max_group_size }} travelers</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

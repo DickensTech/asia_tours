@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}My Trips & Wishlist | Asia Tours{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h1 class="font-editorial h2 fw-bold mb-1">My Trips &amp; Saved Tours</h1>
+    <p class="text-muted mb-0">Manage your reservations, print vouchers, and revisit wishlisted itineraries.</p>
+  </div>
+  <a href="{% url 'tour_list' %}" class="btn btn-brand rounded-pill px-4">
+    <i class="bi bi-compass me-1"></i>Discover More Tours
+  </a>
+</div>
+
+<!-- Active Bookings -->
+<section class="mb-5">
+  <h2 class="h5 fw-bold mb-3">Upcoming &amp; Confirmed Bookings ({{ active_bookings|length }})</h2>
+
+  {% if active_bookings %}
+    <div class="d-grid gap-3">
+      {% for booking in active_bookings %}
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+          <div class="row align-items-center g-3">
+            <div class="col-md-6">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-success bg-opacity-10 text-success fw-semibold">{{ booking.get_status_display }}</span>
+                <span class="small text-muted">Ref: <strong>{{ booking.reference_code }}</strong></span>
+              </div>
+              <h3 class="h5 fw-bold mb-1">
+                <a href="{% url 'tour_detail' booking.tour.slug %}" class="text-decoration-none text-dark">
+                  {{ booking.tour.display_title }}
+                </a>
+              </h3>
+              <div class="small text-muted">
+                <i class="bi bi-calendar3 me-1"></i>
+                {% if booking.departure %}
+                  {{ booking.departure.start_date|date:"M d, Y" }} &ndash; {{ booking.departure.end_date|date:"M d, Y" }}
+                {% elif booking.preferred_date %}
+                  Preferred start: {{ booking.preferred_date|date:"M d, Y" }}
+                {% else %}
+                  Flexible date
+                {% endif %}
+                &bull; {{ booking.travelers }} traveler{{ booking.travelers|pluralize }}
+              </div>
+            </div>
+
+            <div class="col-md-3 text-md-center">
+              <span class="small text-muted d-block">Total</span>
+              <span class="fs-5 fw-bold">${{ booking.total_price }}</span>
+            </div>
+
+            <div class="col-md-3 d-flex flex-wrap justify-content-md-end gap-2">
+              <a href="{% url 'booking_confirmation' booking.reference_code %}" class="btn btn-outline-brand btn-sm rounded-pill px-3">
+                View Voucher
+              </a>
+              <form method="post" action="{% url 'cancel_booking' booking.reference_code %}" onsubmit="return confirm('Cancel booking {{ booking.reference_code }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Cancel</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+      <p class="text-muted mb-3">You don't have any active tour bookings yet.</p>
+      <div>
+        <a href="{% url 'tour_list' %}" class="btn btn-coral rounded-pill px-4">Find Your First Tour</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Wishlist -->
+<section class="mb-5">
+  <h2 class="h5 fw-bold mb-3">Saved Wishlist ({{ wishlist_items|length }})</h2>
+  {% if wishlist_items %}
+    <div class="row g-4">
+      {% for item in wishlist_items %}
+        <div class="col-md-6 col-lg-4">
+          <div class="card border-0 shadow-sm rounded-4 h-100 p-4 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="style-chip">{{ item.tour.destination_country }}</span>
+              <form method="post" action="{% url 'toggle_wishlist' item.tour.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'my_trips' %}">
+                <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove from wishlist">
+                  <i class="bi bi-heart-fill"></i>
+                </button>
+              </form>
+            </div>
+            <h3 class="h6 fw-bold mb-1">
+              <a href="{% url 'tour_detail' item.tour.slug %}" class="text-decoration-none text-dark">{{ item.tour.display_title }}</a>
+            </h3>
+            <p class="small text-muted flex-grow-1 mb-3">{{ item.tour.duration_days }} Days &bull; From ${{ item.tour.price }}</p>
+            <a href="{% url 'tour_detail' item.tour.slug %}" class="btn btn-outline-brand btn-sm rounded-pill">View &amp; Book</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted small">Click the heart icon on any tour to save it here for later.</p>
+  {% endif %}
+</section>
+
+<!-- Cancelled History -->
+{% if cancelled_bookings %}
+<section>
+  <h2 class="h6 fw-bold text-muted text-uppercase mb-3">Cancelled Bookings</h2>
+  <div class="list-group shadow-sm rounded-4 overflow-hidden">
+    {% for booking in cancelled_bookings %}
+      <div class="list-group-item d-flex justify-content-between align-items-center small">
+        <div>
+          <strong>{{ booking.reference_code }}</strong> &mdash; {{ booking.tour.display_title }}
+          <span class="text-muted">({{ booking.travelers }} traveler{{ booking.travelers|pluralize }})</span>
+        </div>
+        <span class="badge bg-secondary">Cancelled</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

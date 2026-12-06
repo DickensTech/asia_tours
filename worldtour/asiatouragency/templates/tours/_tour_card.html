@@ -1,0 +1,86 @@
+<div class="card tour-card h-100">
+  <div class="tour-media">
+    {% if tour.image_url %}
+      <img src="{{ tour.image_url }}" alt="{{ tour.display_title }}" loading="lazy" data-fallback-hide>
+    {% endif %}
+    <div class="tour-media-overlay"></div>
+
+    {% if tour.badge_label %}
+      <span class="tour-badge">{{ tour.badge_label }}</span>
+    {% elif tour.is_featured %}
+      <span class="tour-badge">Featured</span>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'toggle_wishlist' tour.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit"
+                class="wishlist-btn {% if tour.id in wishlist_ids %}is-saved{% endif %}"
+                title="{% if tour.id in wishlist_ids %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+                aria-label="Toggle wishlist">
+          <i class="bi {% if tour.id in wishlist_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+        </button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+         class="wishlist-btn text-decoration-none"
+         title="Log in to save tour"
+         aria-label="Log in to save tour">
+        <i class="bi bi-heart"></i>
+      </a>
+    {% endif %}
+
+    <div class="position-absolute bottom-0 start-0 end-0 p-3 text-white d-flex justify-content-between align-items-end">
+      <span class="small fw-semibold">
+        <i class="bi bi-geo-alt-fill text-warning me-1"></i>{{ tour.destination_country }}
+      </span>
+      <span class="badge bg-dark bg-opacity-75 fw-semibold">
+        {{ tour.duration_days }} Days / {{ tour.number_of_nights }} Nights
+      </span>
+    </div>
+  </div>
+
+  <div class="card-body d-flex flex-column p-4">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+      <span class="style-chip">{{ tour.get_travel_style_display }}</span>
+      {% if tour.average_rating %}
+        <span class="rating-pill">
+          <i class="bi bi-star-fill text-warning"></i>
+          {{ tour.average_rating }}
+          <span class="fw-normal text-muted">({{ tour.review_count }})</span>
+        </span>
+      {% endif %}
+    </div>
+
+    <h3 class="h5 fw-bold mb-2">
+      <a href="{% url 'tour_detail' tour.slug %}" class="text-decoration-none text-dark stretched-link-title">
+        {{ tour.display_title }}
+      </a>
+    </h3>
+
+    <p class="small text-muted mb-3 flex-grow-1">
+      {% if tour.tagline %}
+        {{ tour.tagline|truncatechars:105 }}
+      {% else %}
+        Journey from {{ tour.origin_country }} to {{ tour.destination_country }} with local guides and curated stays.
+      {% endif %}
+    </p>
+
+    <div class="d-flex flex-wrap gap-3 small text-muted pb-3 mb-3 border-bottom">
+      <span><i class="bi bi-people me-1"></i>Max {{ tour.max_group_size }}</span>
+      <span><i class="bi bi-speedometer2 me-1"></i>{{ tour.get_difficulty_level_display }}</span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="d-block small text-muted">From</span>
+        <span class="fs-5 fw-bold text-dark">${{ tour.price }}</span>
+        <span class="small text-muted">/ person</span>
+      </div>
+      <a href="{% url 'tour_detail' tour.slug %}" class="btn btn-brand btn-sm rounded-pill px-3">
+        View Tour <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+</div>

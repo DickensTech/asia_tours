@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}Asia Tours — Handcrafted Small-Group Adventures Across Asia{% endblock %}
+
+{% block content %}
+<!-- Hero Banner with Search -->
+<section class="hero-banner p-4 p-md-5 mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <span class="badge bg-warning text-dark fw-semibold rounded-pill px-3 py-2 mb-3">
+        <i class="bi bi-award-fill me-1"></i> Trusted Small-Group Specialists Across Asia
+      </span>
+      <h1 class="font-editorial display-5 fw-bold mb-3">
+        Unforgettable journeys across Asia, crafted with local soul.
+      </h1>
+      <p class="lead text-white text-opacity-75 mb-4">
+        Explore {{ total_tours_count }} curated itineraries across {{ total_countries_count|default:"6" }} destinations — from Kyoto tea houses and Ha Long Bay sails to Himalayan trails.
+      </p>
+
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'tour_list' %}?country=Japan" class="hero-pill">Japan</a>
+        <a href="{% url 'tour_list' %}?country=Vietnam" class="hero-pill">Vietnam</a>
+        <a href="{% url 'tour_list' %}?country=Thailand" class="hero-pill">Thailand</a>
+        <a href="{% url 'tour_list' %}?country=Indonesia" class="hero-pill">Bali</a>
+        <a href="{% url 'tour_list' %}?country=Nepal" class="hero-pill">Nepal</a>
+        <a href="{% url 'tour_list' %}?country=South+Korea" class="hero-pill">South Korea</a>
+      </div>
+    </div>
+  </div>
+
+  <form method="get" action="{% url 'tour_list' %}" class="hero-search-panel mt-2">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <label for="heroQuery" class="visually-hidden">Destination or keyword</label>
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" id="heroQuery" name="q" class="form-control border-0 shadow-none" placeholder="Where in Asia? (e.g. Kyoto, Bali, trekking)">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label for="heroStyle" class="visually-hidden">Travel style</label>
+        <select id="heroStyle" name="style" class="form-select border-0 shadow-none">
+          <option value="">All travel styles</option>
+          {% for value, label in travel_styles %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="heroBudget" class="visually-hidden">Max budget</label>
+        <select id="heroBudget" name="max_price" class="form-select border-0 shadow-none">
+          <option value="">Any budget</option>
+          <option value="1500">Up to $1,500</option>
+          <option value="2000">Up to $2,000</option>
+          <option value="3000">Up to $3,000</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-coral rounded-3 py-2">Find Tours</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- Trust Pillars -->
+<section class="row g-3 mb-5">
+  <div class="col-6 col-lg-3">
+    <div class="trust-card h-100">
+      <i class="bi bi-people-fill fs-4 text-primary mb-2 d-block"></i>
+      <h2 class="h6 fw-bold mb-1">Small Groups (Max 14)</h2>
+      <p class="small text-muted mb-0">Access family-run kitchens, boutique stays &amp; quieter trails.</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="trust-card h-100">
+      <i class="bi bi-geo-alt-fill fs-4 text-success mb-2 d-block"></i>
+      <h2 class="h6 fw-bold mb-1">Local Trip Leaders</h2>
+      <p class="small text-muted mb-0">Guided by native storytellers who live in the regions you visit.</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="trust-card h-100">
+      <i class="bi bi-calendar2-check-fill fs-4 text-warning mb-2 d-block"></i>
+      <h2 class="h6 fw-bold mb-1">Flexible Departures</h2>
+      <p class="small text-muted mb-0">Guaranteed small-group dates plus custom private dates on request.</p>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="trust-card h-100">
+      <i class="bi bi-shield-check fs-4 text-danger mb-2 d-block"></i>
+      <h2 class="h6 fw-bold mb-1">Transparent Pricing</h2>
+      <p class="small text-muted mb-0">No hidden booking fees. Clear inclusions &amp; instant confirmation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Tours -->
+<section class="mb-5">
+  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end mb-4 gap-2">
+    <div>
+      <span class="text-uppercase small fw-bold text-muted">Curated Departures</span>
+      <h2 class="font-editorial h2 fw-bold mb-0">Featured Asia Journeys</h2>
+    </div>
+    <a href="{% url 'tour_list' %}" class="btn btn-outline-brand rounded-pill px-4">
+      Explore all tours <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  <div class="row g-4">
+    {% for tour in featured_tours %}
+      <div class="col-md-6 col-lg-4">
+        {% include 'tours/_tour_card.html' %}
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="card border-0 shadow-sm p-5 text-center">
+          <h3 class="h5 fw-bold mb-2">No tours published yet</h3>
+          <p class="text-muted mb-3">
+            Add tours in the Django Admin or run <code>python manage.py seed_tours</code> to load sample Asia itineraries.
+          </p>
+          <div>
+            <a href="/admin/" class="btn btn-brand rounded-pill px-4">Open Admin</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Explore by Destination -->
+{% if destinations %}
+<section class="mb-5">
+  <div class="mb-4">
+    <span class="text-uppercase small fw-bold text-muted">Where Will You Go Next?</span>
+    <h2 class="font-editorial h2 fw-bold mb-0">Explore by Destination</h2>
+  </div>
+  <div class="row g-3">
+    {% for dest in destinations %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'tour_list' %}?country={{ dest.destination_country|urlencode }}" class="destination-tile h-100">
+          <div class="small text-muted mb-1"><i class="bi bi-compass me-1"></i>Asia</div>
+          <div class="fw-bold fs-6 mb-2">{{ dest.destination_country }}</div>
+          <div class="small text-muted">
+            {{ dest.tour_count }} tour{{ dest.tour_count|pluralize }} &bull; from ${{ dest.min_price }}
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Traveler Reviews -->
+{% if recent_reviews %}
+<section class="mb-5">
+  <div class="mb-4">
+    <span class="text-uppercase small fw-bold text-muted">Verified Guest Stories</span>
+    <h2 class="font-editorial h2 fw-bold mb-0">What Travelers Say</h2>
+  </div>
+  <div class="row g-4">
+    {% for review in recent_reviews %}
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-warning">
+              {% for i in "12345" %}
+                {% if forloop.counter <= review.rating %}
+                  <i class="bi bi-star-fill"></i>
+                {% else %}
+                  <i class="bi bi-star"></i>
+                {% endif %}
+              {% endfor %}
+            </span>
+            <span class="small text-muted">{% if review.travel_date %}{{ review.travel_date }}{% else %}{{ review.created_at|date:"M Y" }}{% endif %}</span>
+          </div>
+          <h3 class="h6 fw-bold mb-2">{{ review.title }}</h3>
+          <p class="small text-muted flex-grow-1 mb-3">"{{ review.comment|truncatechars:155 }}"</p>
+          <div class="small pt-2 border-top d-flex justify-content-between">
+            <span class="fw-semibold">{{ review.user.username }}</span>
+            <a href="{% url 'tour_detail' review.tour.slug %}" class="text-decoration-none">{{ review.tour.destination_country }}</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Custom Planning CTA -->
+<section class="rounded-4 p-4 p-md-5 bg-white border shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
+  <div>
+    <h2 class="font-editorial h3 fw-bold mb-2">Planning a private or custom Asia trip?</h2>
+    <p class="text-muted mb-0">Tell our regional specialists your preferred dates, pace, and wishlist cities for a tailored itinerary.</p>
+  </div>
+  <a href="{% url 'contact' %}" class="btn btn-coral rounded-pill px-4 py-2 text-nowrap">
+    Speak with a Specialist
+  </a>
+</section>
+{% endblock %}

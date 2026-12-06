@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Asia Tours | Asia Tours{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
+  <div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Tours</li>
+      </ol>
+    </nav>
+    <h1 class="font-editorial h2 fw-bold mb-1">Explore Asia Tours</h1>
+    <p class="text-muted mb-0">
+      Showing {{ page_obj.paginator.count }} handcrafted tour{{ page_obj.paginator.count|pluralize }}
+      {% if current_filters.country %}in <strong>{{ current_filters.country }}</strong>{% endif %}
+    </p>
+  </div>
+  {% if current_filters.q or current_filters.country or current_filters.style or current_filters.difficulty or current_filters.max_price or current_filters.max_nights %}
+    <a href="{% url 'tour_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+      <i class="bi bi-x-circle me-1"></i>Clear filters
+    </a>
+  {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<form method="get" action="{% url 'tour_list' %}" class="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4 col-lg-3">
+      <label for="filterQ" class="form-label small fw-semibold">Keyword</label>
+      <input type="text" id="filterQ" name="q" value="{{ current_filters.q }}" class="form-control" placeholder="City, theme, highlight...">
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <label for="filterCountry" class="form-label small fw-semibold">Destination</label>
+      <select id="filterCountry" name="country" class="form-select">
+        <option value="">All countries</option>
+        {% for c in countries %}
+          <option value="{{ c }}" {% if current_filters.country|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <label for="filterStyle" class="form-label small fw-semibold">Travel Style</label>
+      <select id="filterStyle" name="style" class="form-select">
+        <option value="">All styles</option>
+        {% for value, label in travel_styles %}
+          <option value="{{ value }}" {% if current_filters.style == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label for="filterPrice" class="form-label small fw-semibold">Max Price</label>
+      <select id="filterPrice" name="max_price" class="form-select">
+        <option value="">Any price</option>
+        <option value="1500" {% if current_filters.max_price == '1500' %}selected{% endif %}>Under $1,500</option>
+        <option value="2000" {% if current_filters.max_price == '2000' %}selected{% endif %}>Under $2,000</option>
+        <option value="2500" {% if current_filters.max_price == '2500' %}selected{% endif %}>Under $2,500</option>
+        <option value="3500" {% if current_filters.max_price == '3500' %}selected{% endif %}>Under $3,500</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label for="filterSort" class="form-label small fw-semibold">Sort By</label>
+      <select id="filterSort" name="sort" class="form-select">
+        <option value="featured" {% if current_filters.sort == 'featured' %}selected{% endif %}>Featured</option>
+        <option value="price_asc" {% if current_filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="price_desc" {% if current_filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        <option value="duration_asc" {% if current_filters.sort == 'duration_asc' %}selected{% endif %}>Shortest Duration</option>
+        <option value="rating" {% if current_filters.sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+      </select>
+    </div>
+    <div class="col-md-3 col-lg-1 d-grid">
+      <button type="submit" class="btn btn-brand">Filter</button>
+    </div>
+  </div>
+</form>
+
+<!-- Results Grid -->
+<div class="row g-4">
+  {% for tour in tours %}
+    <div class="col-md-6 col-lg-4">
+      {% include 'tours/_tour_card.html' %}
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+        <i class="bi bi-compass fs-1 text-muted mb-2"></i>
+        <h2 class="h5 fw-bold">No matching tours found</h2>
+        <p class="text-muted mb-3">Try broadening your destination, travel style, or maximum price filter.</p>
+        <div>
+          <a href="{% url 'tour_list' %}" class="btn btn-brand rounded-pill px-4">Reset Filters</a>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+  <nav aria-label="Tour pagination" class="mt-5">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+          <a class="page-link" href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}page={{ num }}">{{ num }}</a>
+        </li>
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}
